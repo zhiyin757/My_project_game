@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ab5cd7a001a93ad42a0e755cf53c6870, type: 3}
+  m_Name: AllFruit_data
+  m_EditorClassIdentifier: Assembly-CSharp::AllPlatform_Data
+  Alltype:
+  - {fileID: 11400000, guid: b3579060f7a3ec2428fd5156e9fac149, type: 2}
+  - {fileID: 11400000, guid: 716cd244fae5503468c37a266faf204e, type: 2}
+  - {fileID: 11400000, guid: 04401d94bd668544a82962bf56236f58, type: 2}

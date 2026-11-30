@@ -1,0 +1,24 @@
+{
+  "tiles": [
+    { "index": 0, "rewards": [{"type": "apple", "amount": 5}] },
+    { "index": 1, "rewards": [] },
+    { "index": 2, "rewards": [{"type": "pear", "amount": 3}] },
+    { "index": 3, "rewards": [] },
+    { "index": 4, "rewards": [{"type": "strawberry", "amount": 8}] },
+    { "index": 5, "rewards": [{"type": "apple", "amount": 2}] },
+    { "index": 6, "rewards": [] },
+    { "index": 7, "rewards": [{"type": "pear", "amount": 5}] },
+    { "index": 8, "rewards": [] },
+    { "index": 9, "rewards": [{"type": "strawberry", "amount": 15}] },
+    { "index": 10, "rewards": [] },
+    { "index": 11, "rewards": [{"type": "apple", "amount": 10}] },
+    { "index": 12, "rewards": [{"type": "pear", "amount": 8}, {"type": "apple", "amount": 3}] },
+    { "index": 13, "rewards": [] },
+    { "index": 14, "rewards": [{"type": "strawberry", "amount": 4}] },
+    { "index": 15, "rewards": [] },
+    { "index": 16, "rewards": [{"type": "apple", "amount": 7}, {"type": "strawberry", "amount": 2}] },
+    { "index": 17, "rewards": [{"type": "pear", "amount": 12}] },
+    { "index": 18, "rewards": [] },
+    { "index": 19, "rewards": [{"type": "strawberry", "amount": 20}] }
+  ]
+}

@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35ee200d487c50d4fb9319729a6342fa, type: 3}
+  m_Name: AudioConfig
+  m_EditorClassIdentifier: Assembly-CSharp::BoardGame.Audio.AudioConfig
+  sounds:
+  - type: 0
+    clip: {fileID: 8300000, guid: dd019f0796fefda44a4dd298817a791d, type: 3}
+    volume: 0.66
+    randomPitch: 1
+    pitchMin: 0.9
+    pitchMax: 1.1
+  - type: 1
+    clip: {fileID: 8300000, guid: b92f3339e6d64624886a4d48e1053dc8, type: 3}
+    volume: 1
+    randomPitch: 0
+    pitchMin: 0.8
+    pitchMax: 0.8
+  - type: 2
+    clip: {fileID: 8300000, guid: 22b3617a4a2e5ac4394540c2a752a7b2, type: 3}
+    volume: 1
+    randomPitch: 0
+    pitchMin: 0.8
+    pitchMax: 0.8
+  - type: 3
+    clip: {fileID: 8300000, guid: 784b0c5abb5bcdd41ae0553982dd800c, type: 3}
+    volume: 1
+    randomPitch: 0
+    pitchMin: 0.8
+    pitchMax: 0.8
+  - type: 4
+    clip: {fileID: 8300000, guid: ecde445dc148a1b47adfda6a4cb8e596, type: 3}
+    volume: 0.904
+    randomPitch: 1
+    pitchMin: 0.8
+    pitchMax: 1.2
+  - type: 5
+    clip: {fileID: 8300000, guid: 0ce01df6b689a7b438f07cc073eaeb45, type: 3}
+    volume: 0.904
+    randomPitch: 1
+    pitchMin: 0.8
+    pitchMax: 1.2
