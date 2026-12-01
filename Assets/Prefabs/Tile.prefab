@@ -318,7 +318,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 999
+  m_text: 1
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2100000, guid: e73a58f6e2794ae7b1b7e50b7fb811b0, type: 2}
@@ -559,9 +559,25 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 6980133756631976944}
     m_Modifications:
+    - target: {fileID: 141433446842962268, guid: 9859ae2f4bb0fe34895515b510001ce5, type: 3}
+      propertyPath: InitialModule.startColor.maxColor.b
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 141433446842962268, guid: 9859ae2f4bb0fe34895515b510001ce5, type: 3}
+      propertyPath: InitialModule.startColor.maxColor.g
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 141433446842962268, guid: 9859ae2f4bb0fe34895515b510001ce5, type: 3}
+      propertyPath: InitialModule.startColor.maxColor.r
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 141433446842962269, guid: 9859ae2f4bb0fe34895515b510001ce5, type: 3}
       propertyPath: m_Name
       value: SmokeParticle
+      objectReference: {fileID: 0}
+    - target: {fileID: 141433446842962269, guid: 9859ae2f4bb0fe34895515b510001ce5, type: 3}
+      propertyPath: m_IsActive
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 141433446842962274, guid: 9859ae2f4bb0fe34895515b510001ce5, type: 3}
       propertyPath: m_LocalPosition.x

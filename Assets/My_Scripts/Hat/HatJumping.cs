@@ -1,4 +1,5 @@
 using System.Collections;
+using BoardGame.Audio;
 using UnityEngine;
 
 public class HatJumping : MonoBehaviour
@@ -10,11 +11,14 @@ public class HatJumping : MonoBehaviour
     [SerializeField] private string emptyTriggerName = "Empty";
     [SerializeField] private int animatorLayer;
     [SerializeField] private platformInstaintiate platformController;
+    [SerializeField, Tooltip("Optional point at the bottom of the hat used to locate the landing platform.")]
+    private Transform landingPoint;
 
     public int JumpCount;
 
     private Coroutine jumpRoutine;
-    private int platformEventsReceived;
+    private int jumpsStarted;
+    private bool awaitingLanding;
 
     private void Awake()
     {
@@ -27,7 +31,8 @@ public class HatJumping : MonoBehaviour
     public void SetJumpCount(int count)
     {
         JumpCount = Mathf.Max(0, count);
-        platformEventsReceived = 0;
+        jumpsStarted = 0;
+        awaitingLanding = false;
 
         if (jumpRoutine != null)
         {
@@ -59,14 +64,16 @@ public class HatJumping : MonoBehaviour
     /// </summary>
     public void OnJumpStarted()
     {
-        if (JumpCount <= 0 || jumpRoutine == null || platformEventsReceived >= JumpCount)
+        if (JumpCount <= 0 || jumpRoutine == null || jumpsStarted >= JumpCount)
         {
             return;
         }
 
-        platformEventsReceived++;
+        jumpsStarted++;
+        awaitingLanding = true;
         if (platformController != null)
         {
+            platformController.HatLeftPlatform();
             platformController.MovePlatformsBackward();
         }
     }
@@ -74,6 +81,25 @@ public class HatJumping : MonoBehaviour
     public void SetPlatformController(platformInstaintiate controller)
     {
         platformController = controller;
+    }
+
+    public void PlayHatHop()
+    {
+        AudioManager.Instance?.PlaySound(SoundType.PlayerLand);
+    }
+
+    public void PlayHatLand()
+    {
+        if (awaitingLanding)
+        {
+            awaitingLanding = false;
+            if (platformController != null)
+            {
+                platformController.HatLandedAt(landingPoint != null ? landingPoint.position : transform.position);
+            }
+        }
+
+        
     }
 
     private IEnumerator PlayJumps()
@@ -118,7 +144,7 @@ public class HatJumping : MonoBehaviour
             jumpState = animator.GetCurrentAnimatorStateInfo(animatorLayer);
         }
 
-        if (platformEventsReceived < JumpCount)
+        if (jumpsStarted < JumpCount)
         {
             Debug.LogWarning(
                 "Fewer jump Animation Events fired than the requested jumps. Add OnJumpStarted near the take-off frame of the looping Jump clip.",

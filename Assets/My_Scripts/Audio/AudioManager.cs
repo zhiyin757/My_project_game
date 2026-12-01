@@ -19,14 +19,12 @@ namespace BoardGame.Audio
         {
             get
             {
-                if (_instance == null)
-                {
-                    _instance = FindObjectOfType<AudioManager>();
+   
                     if (_instance != null)
                     {
                         _instance.Initialize();
                     }
-                }
+                
 
                 return _instance;
             }

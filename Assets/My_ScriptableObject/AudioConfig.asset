@@ -42,7 +42,7 @@ MonoBehaviour:
     volume: 0.904
     randomPitch: 1
     pitchMin: 0.8
-    pitchMax: 1.2
+    pitchMax: 0.8
   - type: 5
     clip: {fileID: 8300000, guid: 0ce01df6b689a7b438f07cc073eaeb45, type: 3}
     volume: 0.904

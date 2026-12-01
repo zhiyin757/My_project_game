@@ -1,241 +1,348 @@
 using System.Collections;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 
 public class platformInstaintiate : MonoBehaviour
 {
-    private const int InitialPlatformCount = 19;
+    private const int InitialPlatformCount = 17;
+    private const int OpeningPlatformCount = 10;
 
     [SerializeField] private GameObject platform;
     [SerializeField] private Transform platformMng;
-    [SerializeField] private float platformSpacing = 2f;
-    [SerializeField] private float moveDuration = 0.35f;
+    [SerializeField] private Transform hat;
+    [SerializeField, Min(0.01f)] private float platformSpacing = 2f;
+    [SerializeField, Min(0.01f)] private float moveDuration = 0.35f;
     [SerializeField] private AllPlatform_Data platformData;
-    private int x;
 
-    private readonly List<PlatformEntry> platforms = new List<PlatformEntry>();
-    private bool isMoving;
-    private int queuedMoveCount;
-    private Coroutine movementRoutine;
+    [System.Serializable]
+    public struct FruitRewardBinding
+    {
+        public GameObject fruitPrefab;
+        public FruitReward rewardIcon;
+    }
+
+    [Header("Fruit UI")]
+    [Tooltip("Pair each fruit prefab in AllPlatform_Data with its Canvas reward icon.")]
+    public List<FruitRewardBinding> fruitRewardTargets = new List<FruitRewardBinding>();
 
     private sealed class PlatformEntry
     {
-        public GameObject Object;
-        public GameObject Fruit;
-        public Vector3 FruitOffset;
+        public Transform Tile;
+        public Transform LandingCenter;
+        public Vector3 LocalTopCenter;
+        public Vector3 MoveStart;
+        public int TypeIndex;
+        public Playerprefs_data Display;
+        public Fruit Fruit;
+        public Fruit_To_UI FruitEffect;
+        public FruitReward RewardIcon;
     }
+
+    private readonly List<PlatformEntry> platforms = new List<PlatformEntry>(InitialPlatformCount);
+    private readonly Dictionary<GameObject, FruitReward> rewardsByPrefab = new Dictionary<GameObject, FruitReward>();
+    private PlatformEntry occupiedPlatform;
+    private Coroutine movementRoutine;
+    private int queuedMoveCount;
+    private int firstPlatformNumber;
 
     private void Start()
     {
-        if (platform == null)
-        {
-            Debug.LogError("Assign the platform prefab in the Inspector.", this);
-            enabled = false;
-            return;
-        }
-
         if (platformMng == null || !platformMng.gameObject.scene.IsValid())
-        {
             platformMng = FindScenePlatformMng();
-        }
-
-        if (platformMng == null)
+        if (hat == null)
         {
-            Debug.LogError("Assign the PlatformMng object in the Inspector or name it 'PlatformMng'.", this);
+            HatJumping sceneHat = FindAnyObjectByType<HatJumping>();
+            if (sceneHat != null)
+                hat = sceneHat.transform;
+        }
+        if (platform == null || platformMng == null || hat == null)
+        {
+            Debug.LogError("Assign the platform prefab, PlatformMng and Hat on the platform generator.", this);
             enabled = false;
             return;
         }
 
         if (platformData == null)
-        {
             platformData = AllPlatform_Data.Instance;
-        }
-
         if (platformData.AllTypeCount == 0)
         {
-            Debug.LogError("AllPlatform_Data has no entries in Alltype.", this);
+            Debug.LogError("Add at least one platform type to AllPlatform_Data.", this);
             enabled = false;
             return;
         }
 
-        Vector3 forward = transform.forward;
-        for (int i = 0; i < InitialPlatformCount; i++)
+        BindFruitRewards();
+
+        var saved = Playerprefs_data.LoadRow(OpeningPlatformCount, InitialPlatformCount, platformData.AllTypeCount);
+        int count = saved != null ? saved.count : OpeningPlatformCount;
+        firstPlatformNumber = saved != null ? saved.firstNumber : 0;
+        int hatSlot = count - OpeningPlatformCount;
+        Vector3 origin = new Vector3(hat.position.x, transform.position.y, hat.position.z);
+        for (int i = 0; i < count; i++)
         {
-            Vector3 position = transform.position + forward * platformSpacing * (i + 1);
-            PlatformEntry entry = CreatePlatform(position);
-            if (entry != null)
+            Vector3 position = origin + Vector3.right * ((i - hatSlot) * platformSpacing);
+            int typeIndex = saved != null ? saved.typeIndices[i] : Random.Range(0, platformData.AllTypeCount);
+            platforms.Add(CreatePlatform(position, typeIndex));
+        }
+        RefreshPlatformNumbers();
+        occupiedPlatform = platforms[hatSlot];
+        if (occupiedPlatform.Fruit != null)
+            occupiedPlatform.Fruit.HideOnLanding();
+        if (saved == null)
+            SaveCurrentRow();
+    }
+
+    private void BindFruitRewards()
+    {
+        foreach (FruitRewardBinding binding in fruitRewardTargets)
+        {
+            if (binding.fruitPrefab == null || binding.rewardIcon == null)
+                continue;
+            if (rewardsByPrefab.ContainsKey(binding.fruitPrefab))
             {
-                platforms.Add(entry);
+                Debug.LogWarning($"Multiple reward icons for {binding.fruitPrefab.name}. Using the first binding.", this);
+                continue;
+            }
+            rewardsByPrefab.Add(binding.fruitPrefab, binding.rewardIcon);
+            binding.rewardIcon.BindFruit(binding.fruitPrefab);
+        }
+
+        for (int i = 0; i < platformData.AllTypeCount; i++)
+        {
+            GameObject prefab = platformData.GetAllType(i).Fruit;
+            if (prefab != null && !rewardsByPrefab.ContainsKey(prefab))
+            {
+                Debug.LogWarning($"Assign a Fruit Reward Targets entry for {prefab.name} to enable flight to the UI.", this);
+                rewardsByPrefab.Add(prefab, null);
             }
         }
     }
 
-    /// <summary>Queues one smooth queue shift, normally from the hat landing animation event.</summary>
-    public void MovePlatformsBackward()
+    private PlatformEntry CreatePlatform(Vector3 position, int typeIndex)
     {
-        if (x <= 0 || platforms.Count == 0)
-        {
-            return;
-        }
-
-        queuedMoveCount++;
-        TryStartQueuedMove();
-    }
-
-    public void SetMoveCount(int count)
-    {
-        if (movementRoutine != null)
-        {
-            StopCoroutine(movementRoutine);
-            movementRoutine = null;
-        }
-
-        isMoving = false;
-        queuedMoveCount = 0;
-        x = Mathf.Max(0, count);
-    }
-
-    private void TryStartQueuedMove()
-    {
-        if (isMoving || queuedMoveCount <= 0 || x <= 0 || platforms.Count == 0)
-        {
-            return;
-        }
-
-        queuedMoveCount--;
-        movementRoutine = StartCoroutine(MovePlatformsBackwardRoutine());
-    }
-
-    private IEnumerator MovePlatformsBackwardRoutine()
-    {
-        isMoving = true;
-
-        int movingCount = platforms.Count - 1;
-        Vector3 headPosition = platforms[0].Object.transform.position;
-        Vector3[] startPositions = new Vector3[movingCount];
-        Vector3[] targetPositions = new Vector3[movingCount];
-
-        for (int i = 0; i < movingCount; i++)
-        {
-            startPositions[i] = platforms[i].Object.transform.position;
-            targetPositions[i] = platforms[i + 1].Object.transform.position;
-        }
-
-        float duration = Mathf.Max(0.01f, moveDuration);
-        float elapsed = 0f;
-        while (elapsed < duration)
-        {
-            elapsed += Time.deltaTime;
-            float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / duration));
-
-            for (int i = 0; i < movingCount; i++)
-            {
-                Vector3 position = Vector3.Lerp(startPositions[i], targetPositions[i], t);
-                platforms[i].Object.transform.position = position;
-                if (platforms[i].Fruit != null)
-                {
-                    platforms[i].Fruit.transform.position = position + platforms[i].FruitOffset;
-                }
-            }
-
-            yield return null;
-        }
-
-        for (int i = 0; i < movingCount; i++)
-        {
-            platforms[i].Object.transform.position = targetPositions[i];
-            if (platforms[i].Fruit != null)
-            {
-                platforms[i].Fruit.transform.position = targetPositions[i] + platforms[i].FruitOffset;
-            }
-        }
-
-        PlatformEntry tail = platforms[platforms.Count - 1];
-        platforms.RemoveAt(platforms.Count - 1);
-        Destroy(tail.Object);
-        if (tail.Fruit != null)
-        {
-            Destroy(tail.Fruit);
-        }
-
-        PlatformEntry newHead = CreatePlatform(headPosition);
-        if (newHead != null)
-        {
-            platforms.Insert(0, newHead);
-        }
-
-        x = Mathf.Max(0, x - 1);
-        isMoving = false;
-        movementRoutine = null;
-        TryStartQueuedMove();
-    }
-
-    private PlatformEntry CreatePlatform(Vector3 position)
-    {
-        int typeIndex = Random.Range(0, platformData.AllTypeCount);
         Platform_Type type = platformData.GetAllType(typeIndex);
+        GameObject instance = Instantiate(platform, position, transform.rotation, platformMng);
+        Transform tile = instance.transform;
+        tile.localScale = Vector3.one * 2f;
 
-        Quaternion platformRotation = transform.rotation * Quaternion.Euler(0f, 180f, 0f);
-        GameObject platformObject = Instantiate(platform, position, platformRotation, platformMng);
-        platformObject.transform.localScale = new Vector3(2f, 2f, 2f);
-        Renderer[] renderers = platformObject.GetComponentsInChildren<Renderer>();
-        foreach (Renderer platformRenderer in renderers)
+        var display = instance.GetComponentInChildren<Playerprefs_data>(true);
+        if (display == null)
+            display = instance.AddComponent<Playerprefs_data>();
+        display.Initialize(instance, type.tileColor);
+
+        Transform center = FindCenter(tile);
+        Vector3 top = center != null ? center.position : tile.position;
+        Bounds? tileBounds = null;
+        foreach (Renderer renderer in instance.GetComponentsInChildren<Renderer>())
         {
-            platformRenderer.material.color = type.tileColor;
+            if (!(renderer is MeshRenderer || renderer is SkinnedMeshRenderer || renderer is SpriteRenderer) ||
+                renderer.GetComponentInParent<TMP_Text>() != null)
+                continue;
+
+            renderer.material.color = type.tileColor;
+            if (renderer.enabled)
+            {
+                Bounds bounds = tileBounds ?? renderer.bounds;
+                bounds.Encapsulate(renderer.bounds);
+                tileBounds = bounds;
+            }
+        }
+        if (tileBounds.HasValue)
+        {
+            top = tileBounds.Value.center;
+            top.y = tileBounds.Value.max.y;
         }
 
-        GameObject fruitObject = null;
-        Vector3 fruitOffset = Vector3.zero;
+        var entry = new PlatformEntry
+        {
+            Tile = tile,
+            LandingCenter = center != null ? center : tile,
+            LocalTopCenter = tile.InverseTransformPoint(top),
+            TypeIndex = typeIndex,
+            Display = display
+        };
         if (type.Fruit != null)
         {
-            Transform center = FindCenter(platformObject.transform);
             if (center == null)
             {
-                Debug.LogError("The platform prefab must contain a child object named 'Center'.", platformObject);
+                Debug.LogError("The platform prefab needs a child named Center to place its fruit.", instance);
             }
             else
             {
-                fruitObject = Instantiate(type.Fruit, center.position, center.rotation, platformMng);
-                fruitObject.transform.localScale = new Vector3(0.5f, 0.5f, 0.5f);
-                fruitOffset = fruitObject.transform.position - platformObject.transform.position;
+                GameObject fruitObject = Instantiate(type.Fruit, center.position, center.rotation, platformMng);
+                fruitObject.transform.localScale = Vector3.one * 0.5f;
+                fruitObject.transform.SetParent(tile, true);
+                if (!fruitObject.TryGetComponent(out entry.Fruit))
+                    entry.Fruit = fruitObject.AddComponent<Fruit>();
+                entry.Fruit.Initialize(tile);
+                entry.FruitEffect = fruitObject.GetComponentInChildren<Fruit_To_UI>(true);
+                if (entry.FruitEffect == null)
+                    entry.FruitEffect = fruitObject.AddComponent<Fruit_To_UI>();
+                rewardsByPrefab.TryGetValue(type.Fruit, out entry.RewardIcon);
             }
         }
-
-        return new PlatformEntry
-        {
-            Object = platformObject,
-            Fruit = fruitObject,
-            FruitOffset = fruitOffset
-        };
+        return entry;
     }
 
-    private Transform FindCenter(Transform root)
+    public void HatLandedAt(Vector3 position)
     {
-        Transform[] children = root.GetComponentsInChildren<Transform>(true);
-        foreach (Transform child in children)
+        float nearestDistanceSq = platformSpacing * platformSpacing * 0.25f;
+        PlatformEntry nearest = null;
+        foreach (PlatformEntry entry in platforms)
         {
-            if (child.name == "Center")
+            Vector3 offset = Vector3.ProjectOnPlane(entry.LandingCenter.position - position, transform.up);
+            float distanceSq = offset.sqrMagnitude;
+            if (distanceSq <= nearestDistanceSq)
             {
-                return child;
+                nearestDistanceSq = distanceSq;
+                nearest = entry;
             }
         }
 
+        if (nearest == occupiedPlatform)
+            return;
+        HatLeftPlatform();
+        occupiedPlatform = nearest;
+        if (nearest == null)
+            return;
+
+        nearest.Display.PlayLandingParticles();
+        if (nearest.Fruit != null)
+        {
+            if (nearest.RewardIcon != null && nearest.Fruit.gameObject.activeInHierarchy)
+            {
+                Vector3 origin = nearest.Tile.TransformPoint(nearest.LocalTopCenter);
+                nearest.FruitEffect.Play(nearest.Fruit, origin, nearest.Tile.up, nearest.RewardIcon);
+            }
+            nearest.Fruit.HideOnLanding();
+        }
+    }
+
+    public void HatLeftPlatform()
+    {
+        if (occupiedPlatform != null && occupiedPlatform.Fruit != null)
+            occupiedPlatform.Fruit.ReturnAfterDeparture();
+        occupiedPlatform = null;
+    }
+
+    private void Update()
+    {
+        // The fruit is inactive during its return delay, so the platform advances its timer.
+        foreach (PlatformEntry entry in platforms)
+        {
+            if (entry.Fruit != null)
+                entry.Fruit.UpdateReturn();
+        }
+    }
+
+    public void MovePlatformsBackward()
+    {
+        if (!isActiveAndEnabled || platforms.Count == 0)
+            return;
+
+        queuedMoveCount++;
+        if (movementRoutine == null)
+            movementRoutine = StartCoroutine(RunQueuedMoves());
+    }
+
+    private IEnumerator RunQueuedMoves()
+    {
+        while (queuedMoveCount > 0)
+        {
+            queuedMoveCount--;
+            foreach (PlatformEntry entry in platforms)
+                entry.MoveStart = entry.Tile.position;
+
+            bool atCapacity = platforms.Count >= InitialPlatformCount;
+            int firstMovingIndex = atCapacity ? 1 : 0;
+            Vector3 rightmostSlot = platforms[platforms.Count - 1].MoveStart;
+            Vector3 leftStep = Vector3.left * platformSpacing;
+            float duration = Mathf.Max(0.01f, moveDuration);
+            float elapsed = 0f;
+            while (elapsed < duration)
+            {
+                yield return null;
+                elapsed += Time.deltaTime;
+                float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / duration));
+                for (int i = firstMovingIndex; i < platforms.Count; i++)
+                    platforms[i].Tile.position = platforms[i].MoveStart + leftStep * t;
+            }
+
+            if (atCapacity)
+            {
+                PlatformEntry oldest = platforms[0];
+                platforms.RemoveAt(0);
+                firstPlatformNumber++;
+                if (occupiedPlatform == oldest)
+                    occupiedPlatform = null;
+                Destroy(oldest.Tile.gameObject);
+            }
+            platforms.Add(CreatePlatform(rightmostSlot, Random.Range(0, platformData.AllTypeCount)));
+            RefreshPlatformNumbers();
+            SaveCurrentRow();
+        }
+        movementRoutine = null;
+    }
+
+    // Older ThrowDice scripts call this at the start of a jump sequence.
+    // HatJumping owns the count and queues one platform shift per take-off.
+    public void SetMoveCount(int count)
+    {
+        CancelPendingMoves();
+    }
+
+    public void CancelPendingMoves()
+    {
+        queuedMoveCount = 0;
+        if (movementRoutine == null)
+            return;
+
+        StopCoroutine(movementRoutine);
+        movementRoutine = null;
+        foreach (PlatformEntry entry in platforms)
+        {
+            if (entry.Tile != null)
+                entry.Tile.position = entry.MoveStart;
+        }
+    }
+
+    private void OnDisable()
+    {
+        CancelPendingMoves();
+    }
+
+    private void RefreshPlatformNumbers()
+    {
+        for (int i = 0; i < platforms.Count; i++)
+            platforms[i].Display.SetNumber(firstPlatformNumber + i);
+    }
+
+    private void SaveCurrentRow()
+    {
+        int[] typeIndices = new int[platforms.Count];
+        for (int i = 0; i < platforms.Count; i++)
+            typeIndices[i] = platforms[i].TypeIndex;
+        Playerprefs_data.SaveRow(firstPlatformNumber, typeIndices);
+    }
+
+    private static Transform FindCenter(Transform tile)
+    {
+        foreach (Transform child in tile.GetComponentsInChildren<Transform>(true))
+        {
+            if (child.name == "Center")
+                return child;
+        }
         return null;
     }
 
-    private Transform FindScenePlatformMng()
+    private static Transform FindScenePlatformMng()
     {
-        // FindObjectsOfTypeAll also finds inactive scene objects. The scene check
-        // filters out prefab assets, which cannot be used as Instantiate parents.
-        GameObject[] objects = Resources.FindObjectsOfTypeAll<GameObject>();
-        foreach (GameObject candidate in objects)
+        foreach (GameObject candidate in Resources.FindObjectsOfTypeAll<GameObject>())
         {
-            if (candidate.name == "PlatformMng" && candidate.scene.IsValid())
-            {
+            if (candidate.name == "PlatformMng" && candidate.scene.IsValid() && candidate.scene.isLoaded)
                 return candidate.transform;
-            }
         }
-
         return null;
     }
 }

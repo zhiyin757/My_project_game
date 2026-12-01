@@ -254,6 +254,7 @@ public class ThrowDice : MonoBehaviour
         }
 
         activeDice.Clear();
+        yield return new WaitForSeconds(0.5f);
         SendTotalToControllers(total);
         batchRoutine = null;
         RollFinished?.Invoke(true, total);

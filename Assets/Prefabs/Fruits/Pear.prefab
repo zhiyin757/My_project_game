@@ -99,7 +99,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6184857402914665639}
-  - component: {fileID: 8703807231542769765}
+  - component: {fileID: -5474669241065478355}
+  - component: {fileID: 2872906927359497960}
   m_Layer: 0
   m_Name: Pear
   m_TagString: Untagged
@@ -123,7 +124,7 @@ Transform:
   - {fileID: 4031448262541002688}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &8703807231542769765
+--- !u!114 &-5474669241065478355
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -132,7 +133,31 @@ MonoBehaviour:
   m_GameObject: {fileID: 3114191833209806569}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 71222e5e5e574180a418cecdae08e8d7, type: 3}
+  m_Script: {fileID: 11500000, guid: 1f21b1eee666a8a428c9d035facd696b, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Reward.FruitReward
-  _model: {fileID: 1308841798099150804}
+  m_EditorClassIdentifier: Assembly-CSharp::Fruit
+  riseDuration: 0.3
+  hoverAmplitude: 0.03
+  hoverPeriod: 1
+  colorSource: {fileID: 0}
+  overrideParticleColor: 0
+  particleColor: {r: 1, g: 0.7019608, b: 0.22352941, a: 1}
+--- !u!114 &2872906927359497960
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3114191833209806569}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 89b3b0100b9a678489416f3ee7f8f421, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Fruit_To_UI
+  worldCamera: {fileID: 0}
+  miniFruitScale: 0.5
+  maxScatterRadius: 2
+  scatterHeight: 0.5
+  scatterDuration: 0.5
+  flightDuration: 0.45
+  arrivalSpacing: 0.08

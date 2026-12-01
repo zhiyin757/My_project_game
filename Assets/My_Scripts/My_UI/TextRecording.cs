@@ -41,7 +41,7 @@ public class TextRecording : MonoBehaviour
 
         if (displayText != null)
         {
-            displayText.text = $"+{points}    Total:{total}";
+            displayText.text = $"+{points}     Total:{total}";
         }
 
         PlayChangeAnimation();
